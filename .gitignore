@@ -1,0 +1,49 @@
+# ==========================================
+# SCE DIGITAL - Request Management System
+# ==========================================
+
+# Symfony
+/backend/vendor/
+/backend/var/
+/backend/.env.local
+/backend/.env.local.php
+/backend/.env.*.local
+/backend/config/secrets/prod/prod.decrypt.private.php
+/backend/public/uploads/
+/backend/config/jwt/*.pem
+
+# React
+/frontend/node_modules/
+/frontend/dist/
+/frontend/coverage/
+/frontend/.env
+/frontend/.env.*
+!/frontend/.env.example
+
+# Environment secrets
+/.env
+/.env.*
+!/.env.example
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Database backups
+*.sql
+*.sql.gz
+*.dump
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
