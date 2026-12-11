@@ -1,0 +1,28 @@
+<?php
+namespace App\Security;
+use App\Entity\User;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Csrf\{CsrfToken, CsrfTokenManagerInterface};
+final class SessionActivitySubscriber implements EventSubscriberInterface {
+    public function __construct(private Security $security, private TokenStorageInterface $tokens, private CsrfTokenManagerInterface $csrf) {}
+    public static function getSubscribedEvents(): array { return [KernelEvents::REQUEST=>['check',0]]; }
+    public function check(RequestEvent $event): void {
+        if (!$event->isMainRequest()) return;
+        $r=$event->getRequest(); $path=$r->getPathInfo();
+        if (!str_starts_with($path,'/api/') || $path==='/api/health' || $path==='/api/auth/login') return;
+        $u=$this->security->getUser();
+        if (!$u instanceof User) return;
+        $s=$r->getSession(); $last=$s->get('sce_last_activity');
+        if (!$u->isActive() || !is_int($last) || time()-$last >= max(5,min(120,$u->getSessionTimeout()))*60) {
+            $this->tokens->setToken(null); $s->invalidate(); $event->setResponse(new JsonResponse(['error'=>'Session expirée.'],401,['Cache-Control'=>'no-store'])); return;
+        }
+        if (!$r->isMethodSafe() && !$this->csrf->isTokenValid(new CsrfToken('api',$r->headers->get('X-CSRF-Token','')))) { $event->setResponse(new JsonResponse(['error'=>'CSRF invalide.'],403)); return; }
+        if ($u->getMustChangePassword() && !in_array($path,['/api/auth/me','/api/auth/csrf','/api/auth/logout','/api/profile/password'],true)) { $event->setResponse(new JsonResponse(['error'=>'Changement de mot de passe requis.'],403)); return; }
+        $s->set('sce_last_activity',time());
+    }
+}
