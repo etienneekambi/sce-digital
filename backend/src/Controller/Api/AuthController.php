@@ -20,6 +20,21 @@ final class AuthController extends AbstractController {
         $u=$this->getUser(); if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
         return $this->reply(['id'=>$u->getId(),'email'=>$u->getEmail(),'firstName'=>$u->getFirstName(),'lastName'=>$u->getLastName(),'jobTitle'=>$u->getJobTitle(),'roles'=>$u->getRoles(),'phonePrimary'=>$u->getPhonePrimary(),'phoneSecondary'=>$u->getPhoneSecondary(),'sessionTimeout'=>$u->getSessionTimeout(),'mustChangePassword'=>$u->getMustChangePassword()]);
     }
+    #[Route('/api/auth/session', methods: ['GET'])]
+    public function session(Request $r): JsonResponse {
+        $u = $this->getUser();
+        if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
+        $now = time();
+        $expires = (int) $r->getSession()->get('sce_last_activity') + max(5,min(120,$u->getSessionTimeout()))*60;
+        return $this->reply(['remainingSeconds'=>max(0,$expires-$now)]);
+    }
+    #[Route('/api/auth/activity', methods: ['POST'])]
+    public function activity(Request $r): JsonResponse {
+        $u = $this->getUser();
+        if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
+        $r->getSession()->set('sce_last_activity',time());
+        return $this->session($r);
+    }
     #[Route('/api/auth/logout',methods:['POST'])]
     public function logout(Request $r,TokenStorageInterface $tokens): JsonResponse { $tokens->setToken(null); $r->getSession()->invalidate(); return $this->reply(['authenticated'=>false]); }
     #[Route('/api/profile/password',methods:['POST'])]

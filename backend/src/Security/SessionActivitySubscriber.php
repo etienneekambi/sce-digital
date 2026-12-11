@@ -22,7 +22,7 @@ final class SessionActivitySubscriber implements EventSubscriberInterface {
             $this->tokens->setToken(null); $s->invalidate(); $event->setResponse(new JsonResponse(['error'=>'Session expirée.'],401,['Cache-Control'=>'no-store'])); return;
         }
         if (!$r->isMethodSafe() && !$this->csrf->isTokenValid(new CsrfToken('api',$r->headers->get('X-CSRF-Token','')))) { $event->setResponse(new JsonResponse(['error'=>'CSRF invalide.'],403)); return; }
-        if ($u->getMustChangePassword() && !in_array($path,['/api/auth/me','/api/auth/csrf','/api/auth/logout','/api/profile/password'],true)) { $event->setResponse(new JsonResponse(['error'=>'Changement de mot de passe requis.'],403)); return; }
-        $s->set('sce_last_activity',time());
+        if ($u->getMustChangePassword() && !in_array($path,['/api/auth/me','/api/auth/session','/api/auth/activity','/api/auth/csrf','/api/auth/logout','/api/profile/password'],true)) { $event->setResponse(new JsonResponse(['error'=>'Changement de mot de passe requis.'],403)); return; }
+        // Only the explicit activity endpoint renews the idle deadline.
     }
 }

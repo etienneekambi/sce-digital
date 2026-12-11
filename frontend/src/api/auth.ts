@@ -19,3 +19,7 @@ export const getProfile = () => request<Profile>('/auth/me')
 export const login = (email: string, password: string) => post<{authenticated: boolean}>('/auth/login', {email, password})
 export const logout = () => post<{authenticated: boolean}>('/auth/logout')
 export const changePassword = (currentPassword: string, newPassword: string) => post<{changed: boolean}>('/profile/password', {currentPassword, newPassword})
+
+export interface SessionStatus { remainingSeconds: number }
+export const getSession = () => request<SessionStatus>('/auth/session')
+export const reportActivity = () => post<SessionStatus>('/auth/activity')

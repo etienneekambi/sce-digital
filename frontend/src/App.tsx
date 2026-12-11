@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -6,6 +6,8 @@ import { ApiError, getProfile, login, logout, changePassword } from './api/auth'
 import type { Profile } from './api/auth'
 import Diagnostic from './Diagnostic'
 import './auth.css'
+import SessionWarning from './components/SessionWarning'
+import { useSessionActivity } from './hooks/useSessionActivity'
 
 const key = ['auth', 'profile'] as const
 const message = (e: unknown) => e instanceof ApiError ? e.message : 'Connexion au serveur impossible. Réessayez.'
@@ -40,13 +42,8 @@ function AuthForm({profile, onDone, onLogout}: {profile: Profile|null; onDone:()
     {changing&&<button type="button" className="auth-secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await onLogout()}catch(e){setError(message(e))}finally{setBusy(false)}}}>Se déconnecter</button>}
   </form><footer>Accès réservé au personnel autorisé.</footer></Shell>
 }
-function Workspace({profile,onLogout,onExpire}: {profile:Profile;onLogout:()=>Promise<void>;onExpire:()=>Promise<void>}) {
+function Workspace({profile,onLogout}: {profile:Profile;onLogout:()=>Promise<void>}) {
   const [error,setError]=useState(''),[busy,setBusy]=useState(false)
-  useEffect(()=>{
-    // No periodic API polling: it would extend the server session.
-    const timer=window.setTimeout(()=>{void onExpire()},profile.sessionTimeout*60000+1000)
-    return ()=>window.clearTimeout(timer)
-  },[profile,onExpire])
   return <Shell><h2>Bienvenue, {profile.firstName}</h2><p>{profile.firstName} {profile.lastName} · {profile.jobTitle}</p><p>{profile.email}</p><p>Rôles : {profile.roles.join(', ')}</p><p>Session : {profile.sessionTimeout} minutes d’inactivité.</p><p>Votre espace de travail est en cours de construction.</p>{error&&<p role="alert" className="auth-error">{error}</p>}<button className="auth-primary" disabled={busy} onClick={async()=>{setBusy(true);try{await onLogout()}catch(e){setError(message(e))}finally{setBusy(false)}}}>Se déconnecter</button></Shell>
 }
 function App() {
@@ -55,8 +52,10 @@ function App() {
   const profile=query.data??null
   const {refetch}=query
   const refresh=useCallback(async()=>{await refetch()},[refetch])
-  const signOut=async()=>{try{await logout()}catch(e){if(!(e instanceof ApiError&&e.status===401))throw e}client.setQueryData(key,null)}
+  const signOut=useCallback(async()=>{try{await logout()}catch(e){if(!(e instanceof ApiError&&e.status===401))throw e}client.setQueryData(key,null)},[client])
+  const expire=useCallback(()=>{client.setQueryData(key,null)},[client])
+  const session=useSessionActivity(profile?.id ?? null, expire)
   const target=!profile?'/login':profile.mustChangePassword?'/change-password':'/workspace'
-  return <BrowserRouter><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace" element={profile&&!profile.mustChangePassword?<Workspace profile={profile} onLogout={signOut} onExpire={refresh}/>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
+  return <BrowserRouter><SessionWarning session={session} onLogout={signOut}/><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace" element={profile&&!profile.mustChangePassword?<Workspace profile={profile} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
 }
 export default App
