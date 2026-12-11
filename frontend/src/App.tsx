@@ -6,6 +6,7 @@ import { ApiError, getProfile, login, logout, changePassword } from './api/auth'
 import type { Profile } from './api/auth'
 import Diagnostic from './Diagnostic'
 import './auth.css'
+import Workspace from './workspace/Workspace'
 import SessionWarning from './components/SessionWarning'
 import { useSessionActivity } from './hooks/useSessionActivity'
 
@@ -42,10 +43,6 @@ function AuthForm({profile, onDone, onLogout}: {profile: Profile|null; onDone:()
     {changing&&<button type="button" className="auth-secondary" disabled={busy} onClick={async()=>{setBusy(true);try{await onLogout()}catch(e){setError(message(e))}finally{setBusy(false)}}}>Se déconnecter</button>}
   </form><footer>Accès réservé au personnel autorisé.</footer></Shell>
 }
-function Workspace({profile,onLogout}: {profile:Profile;onLogout:()=>Promise<void>}) {
-  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
-  return <Shell><h2>Bienvenue, {profile.firstName}</h2><p>{profile.firstName} {profile.lastName} · {profile.jobTitle}</p><p>{profile.email}</p><p>Rôles : {profile.roles.join(', ')}</p><p>Session : {profile.sessionTimeout} minutes d’inactivité.</p><p>Votre espace de travail est en cours de construction.</p>{error&&<p role="alert" className="auth-error">{error}</p>}<button className="auth-primary" disabled={busy} onClick={async()=>{setBusy(true);try{await onLogout()}catch(e){setError(message(e))}finally{setBusy(false)}}}>Se déconnecter</button></Shell>
-}
 function App() {
   const client=useQueryClient()
   const query=useQuery({queryKey:key,queryFn:async()=>{try{return await getProfile()}catch(e){if(e instanceof ApiError&&e.status===401)return null;throw e}},retry:false,staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false})
@@ -56,6 +53,6 @@ function App() {
   const expire=useCallback(()=>{client.setQueryData(key,null)},[client])
   const session=useSessionActivity(profile?.id ?? null, expire)
   const target=!profile?'/login':profile.mustChangePassword?'/change-password':'/workspace'
-  return <BrowserRouter><SessionWarning session={session} onLogout={signOut}/><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace" element={profile&&!profile.mustChangePassword?<Workspace profile={profile} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
+  return <BrowserRouter><SessionWarning session={session} onLogout={signOut}/><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace/*" element={profile&&!profile.mustChangePassword?<Workspace profile={profile} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
 }
 export default App
