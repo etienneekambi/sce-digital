@@ -1,68 +1,29 @@
 .auth-shell{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#f4f7fa}.auth-brand{background:#0b2447;color:white;display:flex;flex-direction:column;justify-content:center;padding:clamp(2rem,7vw,7rem);gap:1rem}.auth-mark{font-size:1.5rem;font-weight:800;color:#fff;border:2px solid #36c9c1;border-radius:12px;padding:.65rem;width:fit-content}.auth-brand h1{font-size:clamp(2rem,4vw,4rem);font-weight:750;line-height:1.1}.auth-brand p{color:#d4e5ef}.auth-brand small{color:#b9cddd}.auth-line{height:3px;width:60px;background:#009c95;margin:1rem 0}.auth-panel{align-self:center;justify-self:center;width:min(100% - 2rem,480px);padding:clamp(1.5rem,4vw,3rem);background:white;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 12px 40px #0b24470b}.auth-panel h2{font-size:1.8rem;font-weight:700;color:#0b2447;margin-bottom:.6rem}.auth-panel p{color:#475569;margin-bottom:1rem}.auth-label{display:block;font-size:.9rem;font-weight:600;margin:1rem 0;color:#0b2447}.auth-label input{display:block;width:100%;border:1px solid #b9c7d5;border-radius:8px;padding:.8rem;margin-top:.4rem;background:white;color:#0f172a;min-width:0}.auth-password{display:flex;align-items:center;gap:.5rem}.auth-password button{font-size:.75rem;color:#1769a4;padding:.5rem}.auth-primary,.auth-secondary{width:100%;border-radius:8px;padding:.85rem;font-weight:600;margin-top:1rem}.auth-primary{background:#0b2447;color:white}.auth-primary:hover{background:#1769a4}.auth-secondary{border:1px solid #b9c7d5;color:#0b2447}.auth-primary:disabled,.auth-secondary:disabled{opacity:.6}.auth-panel footer{font-size:.8rem;color:#64748b;margin-top:2rem;border-top:1px solid #e2e8f0;padding-top:1rem}.auth-panel .auth-error{color:#a51d2d;background:#fff1f2;padding:.75rem;border-radius:8px;font-size:.9rem}button:focus-visible,input:focus-visible{outline:3px solid #009c95;outline-offset:2px}@media(max-width:760px){.auth-shell{grid-template-columns:1fr;align-content:start;gap:1.5rem;padding-bottom:2rem}.auth-brand{padding:1.5rem;gap:.5rem}.auth-brand h1{font-size:2rem}.auth-brand .auth-line,.auth-brand small{display:none}.auth-panel{align-self:start}}
 
 
+/* DT-001: explicit viewport margins for the native session dialog. */
 .session-warning {
     position: fixed;
     inset: 0;
     margin: auto;
     box-sizing: border-box;
-    width: calc(100% - 2rem);
-    max-width: 420px;
+    width: min(420px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
     min-width: 0;
     height: fit-content;
-    max-height: calc(100dvh - 2rem);
-    overflow-y: auto;
-    overflow-x: hidden;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
     padding: 1.75rem;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
     background: white;
     color: #0b2447;
     box-shadow: 0 20px 60px #0b244740;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
 }
-
-
-@media (max-width: 760px) {
-    .auth-shell {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .auth-panel {
-        box-sizing: border-box;
-        min-width: 0;
-        max-width: calc(100% - 2rem);
-    }
-
-    .session-warning {
-        width: calc(100% - 2rem);
-        padding: 1.25rem;
-    }
-
-    .session-warning h2 {
-        font-size: 1.2rem;
-    }
-
-    .session-countdown {
-        font-size: 2rem;
-    }
-}
-
-
-.session-warning::backdrop {
-    background: #0b244799;
-}
-
-.session-warning h2 {
-    font-size: 1.35rem;
-    font-weight: 700;
-    margin-bottom: .75rem;
-}
-
-.session-warning p {
-    margin-bottom: .75rem;
-}
-
+.session-warning::backdrop { background: #0b244799; }
+.session-warning h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: .75rem; }
+.session-warning p { margin-bottom: .75rem; }
 .session-countdown {
     text-align: center;
     font-size: 2.5rem;
@@ -70,19 +31,10 @@
     font-variant-numeric: tabular-nums;
     color: #a16207;
 }
-
 @media (max-width: 760px) {
-    .session-warning {
-        width: calc(100dvw - 2rem);
-        max-width: 420px;
-        padding: 1.25rem;
-    }
-
-    .session-warning h2 {
-        font-size: 1.2rem;
-    }
-
-    .session-countdown {
-        font-size: 2rem;
-    }
+    .auth-shell { grid-template-columns: minmax(0, 1fr); }
+    .auth-panel { box-sizing: border-box; min-width: 0; max-width: calc(100% - 2rem); }
+    .session-warning { padding: 1.25rem; }
+    .session-warning h2 { font-size: 1.2rem; }
+    .session-countdown { font-size: 2rem; }
 }
