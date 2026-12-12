@@ -13,7 +13,7 @@ import { useSessionActivity } from './hooks/useSessionActivity'
 const key = ['auth', 'profile'] as const
 const message = (e: unknown) => e instanceof ApiError ? e.message : 'Connexion au serveur impossible. Réessayez.'
 function Shell({children}: {children: React.ReactNode}) {
-  return <main className="auth-shell"><aside className="auth-brand"><span className="auth-mark">SCE</span><h1>SCE DIGITAL</h1><p>Request Management System</p><div className="auth-line"/><p>SMART CONSULTING ENGINEERING</p><small>Application interne · Gestion des demandes</small></aside><section className="auth-panel">{children}</section></main>
+  return <main className="auth-shell"><aside className="auth-brand"><img className="auth-mark" src={`${import.meta.env.BASE_URL}branding/logo-sce.webp`} alt="Smart Consulting Engineering" width={837} height={315}/><h1>SCE DIGITAL</h1><p>Request Management System</p><div className="auth-line"/><p>SMART CONSULTING ENGINEERING</p><small>Application interne · Gestion des demandes</small></aside><section className="auth-panel">{children}</section></main>
 }
 function Password({label, value, onChange, autoComplete}: {label:string; value:string; onChange:(s:string)=>void; autoComplete:string}) {
   const [visible,setVisible] = useState(false)
