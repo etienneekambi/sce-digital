@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller\Api;
 use App\Entity\User;
+use App\Security\Permission\PermissionAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{Request, JsonResponse};
@@ -15,10 +16,22 @@ final class AuthController extends AbstractController {
     #[Route('/api/auth/login',methods:['POST'])]
     public function login(): JsonResponse { return $this->reply(['error'=>'Connexion refusée.'],401); }
     #[Route('/api/auth/me',methods:['GET'])]
-    #[Route('/api/profile',methods:['GET'])]
     public function me(): JsonResponse {
         $u=$this->getUser(); if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
         return $this->reply(['id'=>$u->getId(),'email'=>$u->getEmail(),'firstName'=>$u->getFirstName(),'lastName'=>$u->getLastName(),'jobTitle'=>$u->getJobTitle(),'roles'=>$u->getRoles(),'phonePrimary'=>$u->getPhonePrimary(),'phoneSecondary'=>$u->getPhoneSecondary(),'sessionTimeout'=>$u->getSessionTimeout(),'mustChangePassword'=>$u->getMustChangePassword()]);
+    }
+    #[Route('/api/profile', methods: ['GET'])]
+    public function profile(): JsonResponse {
+        if (!$this->getUser() instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
+        if (!$this->isGranted('PERMISSION_profile.manage')) return $this->reply(['error'=>'Permission insuffisante.'],403);
+        return $this->me();
+    }
+    #[Route('/api/auth/permissions', methods: ['GET'])]
+    public function permissions(PermissionAccess $access): JsonResponse {
+        $u = $this->getUser();
+        if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
+        if (!$u->isActive() || $u->getId() === null || $u->getMustChangePassword()) return $this->reply(['error'=>'Accès refusé.'],403);
+        return $this->reply(['permissions'=>$access->effectivePermissions($u)]);
     }
     #[Route('/api/auth/session', methods: ['GET'])]
     public function session(Request $r): JsonResponse {
