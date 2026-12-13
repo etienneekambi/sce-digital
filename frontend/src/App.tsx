@@ -8,6 +8,8 @@ import Diagnostic from './Diagnostic'
 import './auth.css'
 import Workspace from './workspace/Workspace'
 import SessionWarning from './components/SessionWarning'
+import { PermissionsProvider } from './permissions/PermissionsProvider'
+import { permissionsKey } from './permissions/PermissionsContext'
 import { useSessionActivity } from './hooks/useSessionActivity'
 
 const key = ['auth', 'profile'] as const
@@ -49,10 +51,11 @@ function App() {
   const profile=query.data??null
   const {refetch}=query
   const refresh=useCallback(async()=>{await refetch()},[refetch])
-  const signOut=useCallback(async()=>{try{await logout()}catch(e){if(!(e instanceof ApiError&&e.status===401))throw e}client.setQueryData(key,null)},[client])
-  const expire=useCallback(()=>{client.setQueryData(key,null)},[client])
+  const clearPermissions=useCallback(()=>{void client.cancelQueries({queryKey:permissionsKey});client.removeQueries({queryKey:permissionsKey})},[client])
+  const signOut=useCallback(async()=>{try{await logout()}catch(e){if(!(e instanceof ApiError&&e.status===401))throw e}clearPermissions();client.setQueryData(key,null)},[client,clearPermissions])
+  const expire=useCallback(()=>{clearPermissions();client.setQueryData(key,null)},[client,clearPermissions])
   const session=useSessionActivity(profile?.id ?? null, expire)
   const target=!profile?'/login':profile.mustChangePassword?'/change-password':'/workspace'
-  return <BrowserRouter><SessionWarning session={session} onLogout={signOut}/><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace/*" element={profile&&!profile.mustChangePassword?<Workspace profile={profile} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
+  return <BrowserRouter><SessionWarning session={session} onLogout={signOut}/><Routes>{import.meta.env.DEV&&<Route path="/diagnostic" element={<Diagnostic/>}/>}<Route path="*" element={query.isPending?<Shell><p role="status">Vérification de la session…</p></Shell>:query.isError?<Shell><p role="alert">Impossible de vérifier la session.</p><button className="auth-primary" onClick={()=>void refresh()}>Réessayer</button></Shell>:<Routes><Route path="/login" element={profile?<Navigate to={target} replace/>:<AuthForm key="login" profile={null} onDone={refresh} onLogout={signOut}/>}/><Route path="/change-password" element={profile?.mustChangePassword?<AuthForm key="change" profile={profile} onDone={refresh} onLogout={signOut}/>:<Navigate to={target} replace/>}/><Route path="/workspace/*" element={profile&&!profile.mustChangePassword?<PermissionsProvider key={profile.id} userId={profile.id} onExpire={expire} onForbidden={refresh}><Workspace profile={profile} onLogout={signOut}/></PermissionsProvider>:<Navigate to={target} replace/>}/><Route path="*" element={<Navigate to={target} replace/>}/></Routes>}/></Routes></BrowserRouter>
 }
 export default App
