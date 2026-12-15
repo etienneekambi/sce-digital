@@ -1,6 +1,6 @@
 # Tests et recette
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
 ## Isolation obligatoire
 Depuis backend, PowerShell :
@@ -34,3 +34,18 @@ Base recette finale : 0 utilisateurs, 19 permissions, 48 attributions, 0 excepti
 
 ## Non-régression à chaque lot
 Authentification, expiration, refus d'accès, dernier admin, concurrence, restauration des droits, affectations, audit, navigation mobile, lint, build et audits de dépendances. Ne pas affaiblir les assertions pour obtenir un résultat vert.
+
+## Recette LOT 006 (15 décembre)
+| Campagne | Tests | Assertions |
+|---|---:|---:|
+| 006-B | 223 | 3264 |
+| C1 | 227 | 3274 |
+| C2-C3 | 231 | 3297 |
+| C5-A ciblée | 8 | 322 |
+| C5-A consolidée | 239 | 3619 |
+| C5-B ciblée | 4 | 157 |
+| C5-B consolidée | 243 | 3776 |
+
+Dernière campagne : retour 0. C5-B utilise des processus PHP indépendants (proc_open) et des connexions MariaDB distinctes ; ne pas lancer de recettes simultanées. Contrôles INT-01 à 08 : double soumission, références uniques, version obsolète, rollback, projet inactif, snapshots, total partiel, séquence annuelle. La barrière de départ ne garantit pas un chevauchement précis des verrous. Pas de mesure de couverture ni de charge à grande échelle.
+
+Contrôle final recette : app_user, department, project, need_request, need_request_item, need_request_attachment, need_request_sequence, user_permission, permission_audit_log = 0 ; permission = 19, role_permission = 48, doctrine_migration_versions = 6. Retour dev confirmé : sce_digital, 7 comptes non supprimés, 0 demande, 19 permissions, 48 attributions, 6 migrations, conteneur et schéma valides, composer audit sans avis. Résultats communiqués par le PO, non réexécutés pour cette documentation.

@@ -1,6 +1,6 @@
 # Modèle de données
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
 ## Tables du socle
 | Table | Données / contraintes |
@@ -23,7 +23,7 @@ erDiagram
  PERMISSION ||--o{ USER_PERMISSION : concerne
  PERMISSION ||--o{ ROLE_PERMISSION : heritee
 ```
-Le chef doit appartenir au département qu'il dirige ; un chef ne dirige qu'un département selon la règle actuelle. Un responsable peut gérer plusieurs projets. La suppression physique d'un référentiel est conditionnée à l'absence de références. Les comptes sont supprimés logiquement. Les tables de demandes et de workflow ne sont pas encore livrées.
+Le chef doit appartenir au département qu'il dirige ; un chef ne dirige qu'un département selon la règle actuelle. Un responsable peut gérer plusieurs projets. La suppression physique d'un référentiel est conditionnée à l'absence de références. Les comptes sont supprimés logiquement. Les quatre tables des besoins sont livrées ; le workflow de validation reste à développer.
 
 ## Migrations inspectées
 - `Version20261210163221.php`
@@ -33,3 +33,13 @@ Le chef doit appartenir au département qu'il dirige ; un chef ne dirige qu'un d
 - `Version20261215120000.php`
 
 Les migrations irréversibles nécessitent une sauvegarde et un plan de restauration. Ne jamais utiliser schema:update --force comme procédure de livraison.
+
+## Besoins — migration Version20261215160000
+| Table | Rôle |
+|---|---|
+| need_request | Agrégat, auteur, département, projet, bénéficiaire, statut, version, référence et snapshots |
+| need_request_item | Désignation, quantité, unité, prix facultatif, montant, position |
+| need_request_attachment | Métadonnées de pièces jointes générales ou de ligne |
+| need_request_sequence | Compteur annuel transactionnel |
+
+Référence DB-AAAA-000001 attribuée à la soumission, année Africa/Douala, dates UTC. Quantités positives à trois décimales maximum ; prix entier FCFA ou null. Arrondi commercial de chaque ligne au FCFA entier, somme des lignes arrondies ; stockage DECIMAL à deux décimales techniques. Prix inconnu distinct de zéro, total partiel signalé. Relations RESTRICT, snapshots à la soumission, version et transactions. Exemple : 2,375 × 3 500 = 8 313 FCFA. Six migrations appliquées, aucune en attente.

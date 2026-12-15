@@ -1,6 +1,6 @@
 # Rôles et permissions
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
 ## Matrice initiale (source DefaultRolePermissions.php)
 Les droits réels peuvent différer après configuration. ROLE_USER est un rôle technique automatique, non un huitième profil métier.
@@ -38,3 +38,6 @@ Total : 19 permissions, 48 attributions. ADMIN technique n'a pas automatiquement
 
 ## Administration
 Utilisateurs : comptes, droits par rôle, droits individuels, journal. Restaurer un rôle rétablit ses droits par défaut ; restaurer un utilisateur efface ses exceptions, sans changer ses rôles. Un formulaire périmé doit être rechargé après 409. Les exceptions DENY priment sur l'héritage. Les périmètres propres/département/tous seront imposés par les services métier et voters de ressource.
+
+## Application aux besoins (006-C)
+Les périmètres sont désormais appliqués côté serveur. Un brouillon reste privé même si un autre compte dispose de request.view.all. Les écritures nécessitent request.create et la qualité d’auteur. Aucun nouveau droit ni changement de matrice : 19 permissions, 48 attributions.

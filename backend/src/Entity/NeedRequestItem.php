@@ -37,7 +37,7 @@ class NeedRequestItem {
         $request->assertDraft(); $this->request=$request; $this->designation=trim($designation); $this->unit=trim($unit); $this->position=$position;
         if ($this->designation==='' || mb_strlen($this->designation)>500 || $this->unit==='' || mb_strlen($this->unit)>40 || $position<1) throw new \InvalidArgumentException('Invalid item');
         $this->quantity=\App\Needs\NeedAmounts::quantity($quantity); $this->unitPrice=$unitPrice===null?null:\App\Needs\NeedAmounts::price($unitPrice);
-        $this->totalAmount=\App\Needs\NeedAmounts::line($this->quantity,$this->unitPrice);
+        $this->totalAmount=\App\Needs\NeedAmounts::line($this->quantity,$unitPrice);
     }
 
     public function getId(): ?int { return $this->id; }

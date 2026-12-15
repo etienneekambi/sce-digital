@@ -1,8 +1,8 @@
 # SCE DIGITAL — Request Management System
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
-Application interne de SMART CONSULTING ENGINEERING. Product Owner : Etienne EKAMBI. Socle d'administration livré en recette ; demandes métier non encore implémentées.
+Application interne de SMART CONSULTING ENGINEERING. Product Owner : Etienne EKAMBI. Socle administratif fusionné dans main (385de93). Backend des demandes de besoins validé : brouillons, lecture, soumission et numérotation. Interface métier, pièces jointes et workflow restent à réaliser.
 
 ## Démarrage rapide
 Voir [Installation](docs/02-INSTALLATION.md). Backend Symfony 7.4 / PHP 8.3, frontend React TypeScript / Vite, MariaDB. Ne jamais utiliser la base principale pour PHPUnit.
@@ -23,3 +23,6 @@ Voir [Installation](docs/02-INSTALLATION.md). Backend Symfony 7.4 / PHP 8.3, fro
 
 ## Maintenance
 Mettre à jour les contrats API, les migrations, les décisions et les preuves de recette à chaque lot. Les secrets restent hors Git. Les résultats sont ceux communiqués par le PO ; aucune nouvelle exécution locale n'est revendiquée par ce document.
+
+## État de livraison
+243 tests, 3 776 assertions, retour 0 ; six migrations appliquées. Branche feature/needs-requests. Voir [rapport 006-C](docs/livraisons/LOT-006-C-RAPPORT-DE-CLOTURE.md).

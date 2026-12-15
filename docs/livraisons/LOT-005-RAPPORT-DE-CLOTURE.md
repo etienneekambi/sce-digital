@@ -27,3 +27,6 @@ Socle administratif validé en recette : comptes, permissions, référentiels, s
 
 ## Limites et preuves
 Documentation établie à partir de SCE-Sources-Audit-Final-005.zip, du correctif SCE-MVP-005-E-C2.zip et des résultats locaux communiqués, y compris R1. Pas de nouvelle exécution PHPUnit ni de vérification du dépôt distant. Contrôles production encore requis. Les compteurs de restauration ne prouvent pas une égalité complète des données. Les documents ne contiennent aucun secret ni dump.
+
+## Addendum de clôture — 15 décembre
+Commit 385de93, fusion fast-forward main et publication confirmées dans le suivi du projet. LOT 005 clôturé ; les réserves techniques historiques demeurent. DT-007 traitée au LOT 006-A (2514bcc).

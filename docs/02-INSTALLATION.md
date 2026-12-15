@@ -1,6 +1,6 @@
 # Installation et exploitation locale
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
 ## Prérequis observés
 Windows/PowerShell, PHP 8.3.37 avec PDO MySQL, Composer 2.11.4, Symfony CLI 5.23.0, MariaDB 10.11.19, Node 26.15.0, npm 11.21.3. Versions de recette, pas des minima universels.
@@ -30,3 +30,6 @@ Ouvrir http://localhost:5173 ; contrôler /api/health. En cas de cache compilé 
 
 ## Contrôles avant livraison
 `composer validate --strict`, `composer audit`, `php bin/console lint:yaml config`, `php bin/console lint:container`, `php bin/console doctrine:schema:validate`, `npm run lint`, `npm run build`, `npm audit`. Voir le protocole PHPUnit séparé. Ne pas exposer le serveur de développement à Internet.
+
+## Prévention du cache obsolète
+Avant remplacement de sources backend, arrêter le serveur local, vérifier le port 8000, vider/réchauffer le cache dev, valider le conteneur, puis redémarrer. Contrôler /api/health (200) et /api/auth/me sans session (401) directement et via Vite. Ne pas tuer un processus non identifié.

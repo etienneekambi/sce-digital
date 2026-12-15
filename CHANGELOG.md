@@ -1,8 +1,8 @@
 # Historique des livraisons
 
-**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
+**Référence :** 006-C6-05 · **Date :** 15 décembre 2026 · **État :** backend des besoins validé en recette ; versionnement 006-C en attente.
 
-## LOT 005 — 15 décembre 2026 (fusion en attente)
+## LOT 005 — 15 décembre 2026 (fusion confirmée : 385de93)
 - A : mutations de comptes, suppression logique, révocation de session.
 - B : API administrative, validation JSON, révision persistante, restauration des droits, plafond de session.
 - C : interface comptes, droits par rôle et individuels, journal d'audit.
@@ -16,4 +16,10 @@ Espace de travail, navigation responsive, inactivité réelle, permissions dynam
 Fondation technique, entités User/Department/Project, authentification et interface de connexion. Références : 638c58b, 8ddda8b, 38d4de4, fcaf44f.
 
 ## Prochain lot
-006 : optimisation DT-007 puis demandes de besoins. Aucun tag de livraison final n'est déclaré ici.
+006-D : interface des besoins, puis 006-E : pièces jointes. Aucun tag de livraison final déclaré.
+
+## LOT 006 — 15 décembre 2026
+- A : chargement différé administration/référentiels, DT-007 clôturée (2514bcc).
+- B : modèle et migration des besoins (ceaa370).
+- AM-006-001 : suppression du titre redondant de connexion (788ccb5).
+- C : huit routes REST, périmètres, calculs FCFA, brouillons, soumission transactionnelle, snapshots et audit événementiel. Recette 243 tests / 3 776 assertions ; commit en attente.
