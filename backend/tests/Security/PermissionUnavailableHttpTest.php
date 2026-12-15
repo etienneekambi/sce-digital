@@ -23,17 +23,15 @@ final class PermissionUnavailableHttpTest extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $url = getenv('DATABASE_URL');
-        self::assertIsString($url);
-        self::assertMatchesRegularExpression('~/sce_digital_recette_c5(?:\?|$)~', $url);
+        $expectedDatabase = RecipeDatabaseGuard::expectedDatabase();
         (new Dotenv())->bootEnv(dirname(__DIR__, 2).'/.env');
         $this->browser = static::createClient(['environment'=>'test', 'debug'=>true]);
         $original = static::getContainer()->get('doctrine')->getConnection();
-        self::assertSame('sce_digital_recette_c5_test', $original->fetchOne('SELECT DATABASE()'));
+        self::assertSame($expectedDatabase, $original->fetchOne('SELECT DATABASE()'));
         $db = DriverManager::getConnection($original->getParams());
-        self::assertSame('sce_digital_recette_c5_test', $db->fetchOne('SELECT DATABASE()'));
+        self::assertSame($expectedDatabase, $db->fetchOne('SELECT DATABASE()'));
         $this->db = $db;
-        foreach (['permission'=>18,'role_permission'=>47,'user_permission'=>0,'permission_audit_log'=>0,'app_user'=>0] as $table=>$count) {
+        foreach (RecipeBaseline::COUNTS as $table=>$count) {
             self::assertSame($count, (int)$db->fetchOne('SELECT COUNT(*) FROM '.$table), $table);
         }
         $this->password = bin2hex(random_bytes(16));
@@ -103,7 +101,7 @@ final class PermissionUnavailableHttpTest extends WebTestCase
         $this->call('/api/profile', 200);
         $before = $this->permissions();
         self::assertContains('profile.manage', $before);
-        self::assertSame('sce_digital_recette_c5_test', $this->db->fetchOne('SELECT DATABASE()'));
+        self::assertSame(RecipeDatabaseGuard::expectedDatabase(), $this->db->fetchOne('SELECT DATABASE()'));
         self::assertSame(0, (int) $this->db->fetchOne("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'role_permission_c5_outage'"));
         $this->db->executeStatement('RENAME TABLE role_permission TO role_permission_c5_outage');
         try {

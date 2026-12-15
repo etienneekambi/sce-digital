@@ -1,0 +1,9 @@
+services:
+    App\Security\Permission\AccountMutationService:
+        public: true
+        autowire: true
+        autoconfigure: true
+    App\Security\Permission\ReferentialAdministration:
+        public: true
+        autowire: true
+        autoconfigure: true

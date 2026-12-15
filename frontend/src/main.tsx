@@ -7,6 +7,9 @@ import {
 
 import './index.css'
 import App from './App.tsx'
+import { ToastProvider } from './components/notifications/ToastProvider'
+
+import { ConfirmProvider } from './components/confirmation/ConfirmProvider'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,7 +24,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <ToastProvider><ConfirmProvider><App /></ConfirmProvider></ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

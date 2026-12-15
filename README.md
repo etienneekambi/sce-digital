@@ -1,87 +1,25 @@
-# SCE DIGITAL – Request Management System
+# SCE DIGITAL — Request Management System
 
-Application interne exclusive à SMART CONSULTING ENGINEERING (SCE).
+**Référence :** E-05 · **Date :** 15 décembre 2026 · **État :** socle LOT 005, avant fusion Git.
 
-## Objectifs
+Application interne de SMART CONSULTING ENGINEERING. Product Owner : Etienne EKAMBI. Socle d'administration livré en recette ; demandes métier non encore implémentées.
 
-- Digitalisation des demandes de besoins.
-- Digitalisation des demandes de permission.
-- Simplification des circuits de validation.
-- Suivi des demandes et des instructions.
-- Traçabilité des décisions.
-- Archivage numérique.
-- Pilotage des activités par des indicateurs pertinents.
+## Démarrage rapide
+Voir [Installation](docs/02-INSTALLATION.md). Backend Symfony 7.4 / PHP 8.3, frontend React TypeScript / Vite, MariaDB. Ne jamais utiliser la base principale pour PHPUnit.
 
-## Architecture technique
+## Référentiel documentaire
+- [Architecture](docs/01-ARCHITECTURE.md)
+- [Installation](docs/02-INSTALLATION.md)
+- [Securite](docs/03-SECURITE.md)
+- [Roles Et Permissions](docs/04-ROLES-ET-PERMISSIONS.md)
+- [Api](docs/05-API.md)
+- [Modele De Donnees](docs/06-MODELE-DE-DONNEES.md)
+- [Tests Et Recette](docs/07-TESTS-ET-RECETTE.md)
+- [Sauvegarde Et Restauration](docs/08-SAUVEGARDE-ET-RESTAURATION.md)
+- [Dettes Techniques](docs/09-DETTES-TECHNIQUES.md)
+- [Registre Des Decisions](docs/10-REGISTRE-DES-DECISIONS.md)
+- [Rapport LOT 005](docs/livraisons/LOT-005-RAPPORT-DE-CLOTURE.md)
+- [Historique](CHANGELOG.md)
 
-### Backend
-
-- PHP 8.3
-- Symfony 7.4 LTS
-- Doctrine ORM
-- MariaDB 10.11
-- API REST JSON
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS
-- TanStack Query
-- React Router
-- React Hook Form
-- Zod
-- Lucide React
-- Recharts
-
-## Structure du projet
-
-- backend/ : application Symfony
-- frontend/ : application React
-
-## Installation locale
-
-### Backend
-
-    cd backend
-    composer install
-
-Configurer la connexion à la base de données dans .env.local.
-
-    symfony server:start --no-tls --port=8000
-
-### Frontend
-
-    cd frontend
-    npm ci
-    npm run dev
-
-## Adresses locales
-
-- Frontend : http://localhost:5173
-- Backend : http://127.0.0.1:8000
-- API Health : http://localhost:5173/api/health
-
-## Contrôle qualité
-
-Frontend :
-
-    npm run lint
-    npm run build
-    npm audit
-
-Backend :
-
-    php bin/console lint:container
-    composer audit
-
-## État du projet
-
-MVP en cours de développement.
-
-## Confidentialité
-
-Projet privé et confidentiel.
-Application exclusivement destinée à SCE.
-Toute diffusion non autorisée est interdite.
+## Maintenance
+Mettre à jour les contrats API, les migrations, les décisions et les preuves de recette à chaque lot. Les secrets restent hors Git. Les résultats sont ceux communiqués par le PO ; aucune nouvelle exécution locale n'est revendiquée par ce document.

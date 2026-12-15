@@ -22,7 +22,10 @@ final class ApiAuthenticator extends AbstractAuthenticator implements Authentica
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response {
         $user = $token->getUser();
         if ($user instanceof User) { $user->setLastLoginAt(new \DateTimeImmutable('now', new \DateTimeZone('UTC'))); $this->em->flush(); }
-        $request->getSession()->set('sce_last_activity', time());
+        $now = time();
+        $request->getSession()->set('sce_last_activity', $now);
+        $request->getSession()->set('sce_authenticated_at', $now);
+        $request->getSession()->set('sce_security_version', $user instanceof User ? $user->getSecurityVersion() : null);
         return new JsonResponse(['authenticated'=>true], 200, ['Cache-Control'=>'no-store']);
     }
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response {

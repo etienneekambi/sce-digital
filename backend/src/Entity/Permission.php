@@ -24,6 +24,9 @@ class Permission
     #[ORM\Column(length: 40)]
     private string $category;
 
+    #[ORM\Column(type: "bigint", options: ["default" => 0])]
+    private int $revision = 0;
+
     public function __construct(string $code, string $label, string $category)
     {
         $this->code = $code;

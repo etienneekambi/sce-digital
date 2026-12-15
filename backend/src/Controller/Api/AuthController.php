@@ -1,8 +1,10 @@
 <?php
 namespace App\Controller\Api;
 use App\Entity\User;
+use App\Security\SessionLifetime;
 use App\Security\Permission\PermissionAccess;
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{Request, JsonResponse};
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,28 +36,39 @@ final class AuthController extends AbstractController {
         return $this->reply(['permissions'=>$access->effectivePermissions($u)]);
     }
     #[Route('/api/auth/session', methods: ['GET'])]
-    public function session(Request $r): JsonResponse {
+    public function session(Request $r, SessionLifetime $lifetime): JsonResponse {
         $u = $this->getUser();
         if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
         $now = time();
-        $expires = (int) $r->getSession()->get('sce_last_activity') + max(5,min(120,$u->getSessionTimeout()))*60;
-        return $this->reply(['remainingSeconds'=>max(0,$expires-$now)]);
+        return $this->reply(['remainingSeconds'=>$lifetime->remaining($r->getSession()->get('sce_authenticated_at'),$r->getSession()->get('sce_last_activity'),$u->getSessionTimeout(),$now)]);
     }
     #[Route('/api/auth/activity', methods: ['POST'])]
-    public function activity(Request $r): JsonResponse {
+    public function activity(Request $r, SessionLifetime $lifetime): JsonResponse {
         $u = $this->getUser();
         if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
         $r->getSession()->set('sce_last_activity',time());
-        return $this->session($r);
+        return $this->session($r,$lifetime);
     }
     #[Route('/api/auth/logout',methods:['POST'])]
     public function logout(Request $r,TokenStorageInterface $tokens): JsonResponse { $tokens->setToken(null); $r->getSession()->invalidate(); return $this->reply(['authenticated'=>false]); }
     #[Route('/api/profile/password',methods:['POST'])]
-    public function password(Request $r, UserPasswordHasherInterface $hasher, EntityManagerInterface $em,TokenStorageInterface $tokens): JsonResponse {
+    public function password(Request $r, UserPasswordHasherInterface $hasher, Connection $db,TokenStorageInterface $tokens): JsonResponse {
         $u=$this->getUser(); if (!$u instanceof User) return $this->reply(['error'=>'Authentification requise.'],401);
         try {$d=$r->toArray();} catch (\Exception) {return $this->reply(['error'=>'JSON invalide.'],400);}
         $old=$d['currentPassword']??null; $new=$d['newPassword']??null;
         if (!is_string($old)||!is_string($new)||strlen($old)>4096||strlen($new)<12||strlen($new)>72||$old===$new||!$hasher->isPasswordValid($u,$old)) return $this->reply(['error'=>'Mot de passe invalide.'],400);
-        $u->setPassword($hasher->hashPassword($u,$new))->setMustChangePassword(false); $em->flush(); $tokens->setToken(null); $r->getSession()->invalidate(); return $this->reply(['changed'=>true,'authenticated'=>false]);
+        $version=$r->getSession()->get('sce_security_version');
+        if (!is_int($version) || $version < 1 || $version >= 2147483647 || $version !== $u->getSecurityVersion()) {
+            $tokens->setToken(null); $r->getSession()->invalidate(); return $this->reply(['error'=>'Session expirée.'],401);
+        }
+        $hash=$hasher->hashPassword($u,$new);
+        try {
+            $changed=$db->executeStatement('UPDATE app_user SET password = ?, must_change_password = 0, security_version = security_version + 1, updated_at = ? WHERE id = ? AND security_version = ? AND BINARY password = BINARY ? AND is_active = 1 AND deleted_at IS NULL', [$hash, gmdate('Y-m-d H:i:s'), $u->getId(), $version, $u->getPassword()]);
+        } catch (DbalException) {
+            return $this->reply(['error'=>'Service temporairement indisponible.'],503);
+        }
+        $tokens->setToken(null); $r->getSession()->invalidate();
+        if ($changed !== 1) return $this->reply(['error'=>'Session expirée.'],401);
+        return $this->reply(['changed'=>true,'authenticated'=>false]);
     }
 }

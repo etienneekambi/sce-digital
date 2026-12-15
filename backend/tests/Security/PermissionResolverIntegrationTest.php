@@ -21,16 +21,14 @@ final class PermissionResolverIntegrationTest extends TestCase
 
     protected function setUp(): void
     {
-        $url = getenv('DATABASE_URL');
-        self::assertIsString($url);
-        self::assertMatchesRegularExpression('~/sce_digital_recette_c4(?:\?|$)~', $url);
+        $expectedDatabase = RecipeDatabaseGuard::expectedDatabase();
         (new Dotenv())->bootEnv(dirname(__DIR__, 2).'/.env');
         $this->kernel = new Kernel('test', true);
         $this->kernel->boot();
         $this->em = $this->kernel->getContainer()->get('doctrine')->getManager();
         $this->db = $this->em->getConnection();
-        self::assertSame('sce_digital_recette_c4_test', $this->db->fetchOne('SELECT DATABASE()'));
-        foreach (['permission'=>18,'role_permission'=>47,'user_permission'=>0,'permission_audit_log'=>0,'app_user'=>0] as $table=>$count) {
+        self::assertSame($expectedDatabase, $this->db->fetchOne('SELECT DATABASE()'));
+        foreach (RecipeBaseline::COUNTS as $table=>$count) {
             self::assertSame($count, (int)$this->db->fetchOne('SELECT COUNT(*) FROM '.$table));
         }
         $this->db->beginTransaction();
@@ -78,7 +76,7 @@ final class PermissionResolverIntegrationTest extends TestCase
         $employee = ['archive.view','request.create','request.view.own'];
         $director = ['archive.view','dashboard.kpi','request.view.department','request.view.all','request.approve.direction'];
         $matrix = [
-            'ROLE_ADMIN'=>['archive.configure','user.manage','permission.manage'],
+            'ROLE_ADMIN'=>['archive.configure','user.manage','permission.manage','referential.manage'],
             'ROLE_DG'=>[...$director,'request.override'], 'ROLE_DO'=>$director,
             'ROLE_DEPARTMENT_HEAD'=>[...$employee,'request.view.department','request.approve.department'],
             'ROLE_ASSISTANT'=>[...$employee,'dashboard.timeline','request.view.all','instruction.view','instruction.execute'],

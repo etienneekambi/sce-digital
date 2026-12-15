@@ -86,6 +86,23 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $deletedBy = null;
+
+    #[ORM\Column(options: ['default' => 1])]
+    private int $securityVersion = 1;
+
+    public function getDeletedAt(): ?\DateTimeImmutable { return $this->deletedAt; }
+
+    public function getDeletedBy(): ?int { return $this->deletedBy; }
+
+    public function isDeleted(): bool { return $this->deletedAt !== null; }
+
+    public function getSecurityVersion(): int { return $this->securityVersion; }
+
     public function __construct()
     {
         $this->createdAt = $this->updatedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
@@ -117,7 +134,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getRoles(): array
     {
-        return array_values(array_unique([...$this->roles, 'ROLE_USER']));
+        return [...\App\Security\Permission\StoredRoles::validate($this->roles), 'ROLE_USER'];
     }
 
     public function setRoles(array $roles): self

@@ -32,6 +32,7 @@ final class InitializePermissionsCommand extends Command
         ['archive.configure', 'Configurer l’archivage', 'archive'],
         ['user.manage', 'Gérer les utilisateurs', 'administration'],
         ['permission.manage', 'Administrer les permissions', 'administration'],
+        ['referential.manage', 'Gérer les référentiels métier', 'administration'],
         ['profile.manage', 'Gérer son profil', 'profile'],
     ];
     public function __construct(private Connection $connection) { parent::__construct(); }

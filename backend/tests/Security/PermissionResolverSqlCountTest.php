@@ -22,21 +22,19 @@ final class PermissionResolverSqlCountTest extends TestCase
 
     protected function setUp(): void
     {
-        $url = getenv('DATABASE_URL');
-        self::assertIsString($url);
-        self::assertMatchesRegularExpression('~/sce_digital_recette_c4(?:\?|$)~', $url);
+        $expectedDatabase = RecipeDatabaseGuard::expectedDatabase();
         (new Dotenv())->bootEnv(dirname(__DIR__, 2).'/.env');
         $this->kernel = new Kernel('test', true);
         $this->kernel->boot();
         $original = $this->kernel->getContainer()->get('doctrine')->getManager();
-        self::assertSame('sce_digital_recette_c4_test', $original->getConnection()->fetchOne('SELECT DATABASE()'));
+        self::assertSame($expectedDatabase, $original->getConnection()->fetchOne('SELECT DATABASE()'));
         $this->logger = new SqlCountLogger();
         $config = new \Doctrine\DBAL\Configuration();
         $config->setMiddlewares([new \Doctrine\DBAL\Logging\Middleware($this->logger)]);
         $this->db = \Doctrine\DBAL\DriverManager::getConnection($original->getConnection()->getParams(), $config);
         $this->em = new \Doctrine\ORM\EntityManager($this->db, $original->getConfiguration());
-        self::assertSame('sce_digital_recette_c4_test', $this->db->fetchOne('SELECT DATABASE()'));
-        foreach (['permission'=>18,'role_permission'=>47,'user_permission'=>0,'permission_audit_log'=>0,'app_user'=>0] as $table=>$count) {
+        self::assertSame($expectedDatabase, $this->db->fetchOne('SELECT DATABASE()'));
+        foreach (RecipeBaseline::COUNTS as $table=>$count) {
             self::assertSame($count, (int)$this->db->fetchOne('SELECT COUNT(*) FROM '.$table));
         }
         $this->db->beginTransaction();
