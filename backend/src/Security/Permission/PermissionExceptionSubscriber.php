@@ -10,7 +10,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 final class PermissionExceptionSubscriber implements EventSubscriberInterface
 {
-    public function __construct(private readonly LoggerInterface $logger) {}
+    public function __construct(private readonly LoggerInterface $logger)
+    {
+    }
 
     public static function getSubscribedEvents(): array
     {
@@ -22,7 +24,16 @@ final class PermissionExceptionSubscriber implements EventSubscriberInterface
         if (!str_starts_with($event->getRequest()->getPathInfo(), '/api/') || !$event->getThrowable() instanceof PermissionUnavailable) {
             return;
         }
-        $this->logger->error('Permission resolution unavailable.');
+        $exception = $event->getThrowable();
+
+        $this->logger->error(
+            'Permission resolution unavailable.',
+            ['exception' => $exception]
+        );
+
+        error_log(
+            '[SCE-DIAG-A5] ' . (string) $exception
+        );
         $event->setResponse(new JsonResponse(['error' => 'Service d’autorisation temporairement indisponible.'], 503, ['Cache-Control' => 'no-store']));
     }
 }

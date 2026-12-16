@@ -3,3 +3,49 @@
 @media(max-width:900px){.ws-shell{grid-template-columns:minmax(0,1fr)}.ws-sidebar{position:fixed;inset:0 auto 0 0;width:min(280px,calc(100vw - 48px));z-index:30;visibility:hidden;transform:translateX(-100%);transition:transform .18s ease,visibility .18s}.ws-sidebar.is-open{visibility:visible;transform:translateX(0)}.ws-overlay.is-open{display:block;position:fixed;inset:0;background:#0b244780;z-index:29}.ws-menu,.ws-mobile-close{display:block}.ws-mobile-close{margin-left:auto}.ws-header{padding:10px 16px}.ws-main{padding:20px 16px}.ws-footer{padding:16px}.ws-profile-text{display:none}.ws-header-actions{gap:8px}.ws-popover{right:-44px}}
 @media(max-width:600px){.ws-kpis,.ws-details{grid-template-columns:minmax(0,1fr)}.ws-header-title{font-size:14px}.ws-card{padding:16px}.ws-heading p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.ws-sidebar{transition:none}}
+
+/* AM-006-D-002 — shared shell */
+.ws-shell{--shell-header:82px;--shell-sidebar:254px;display:block;padding-top:var(--shell-header)}
+.ws-header{position:fixed;inset:0 0 auto 0;height:var(--shell-header);min-height:0;z-index:20;padding:8px 24px;gap:0;box-shadow:0 2px 7px #0b244715}
+.ws-header-logo{display:flex;align-items:center;justify-content:center;width:240px;flex-shrink:0;border-right:1px solid #8290a4;padding-right:24px;height:48px}
+.ws-header-logo img{width:184px;height:auto;max-height:68px;object-fit:contain}
+.ws-header-title{padding-left:36px;line-height:1.05;white-space:nowrap}.ws-header-title strong,.ws-header-title small{display:block}.ws-header-title strong{font-size:34px;color:#06458e;font-weight:750}.ws-header-title small{font-size:20px;color:#243c60;font-weight:400;margin-top:4px}
+.ws-header-actions{gap:24px}.ws-profile{border-left:1px solid #8290a4;padding-left:28px;gap:14px}.ws-avatar{width:56px;height:56px;background:#e4edf5;color:#0b2447}.ws-profile-text strong{font-size:18px}.ws-profile-text small{font-size:15px;color:#243c60}
+.ws-sidebar{position:fixed;top:var(--shell-header);bottom:0;left:0;width:var(--shell-sidebar);height:auto;padding:28px 11px 14px;background:linear-gradient(165deg,#031a3b 15%,#082b55 65%,#17477c);color:white;z-index:10;overflow-y:auto}
+.ws-sidebar nav{padding:0;display:flex;flex-direction:column;gap:5px}.ws-sidebar nav a{font-size:16px;min-height:50px;padding:10px 17px;gap:18px;border-radius:7px}.ws-sidebar nav a.active{background:linear-gradient(110deg,#009fd4,#0086c2);box-shadow:0 2px 8px #00152c30}.ws-sidebar-footer{padding-top:12px}.ws-sidebar-signature{padding:190px 17px 12px;min-height:255px}.ws-sidebar-signature strong{display:block;font-size:25px;line-height:1.2}.ws-sidebar-signature span{display:block;font-size:16px;line-height:1.4;margin-top:5px}.ws-sidebar-footer button{color:white;font-size:13px;padding:8px 17px}.ws-body{margin-left:var(--shell-sidebar);min-height:calc(100dvh - var(--shell-header))}.ws-main{padding:24px 20px}
+@media(max-height:850px){.ws-sidebar-signature{padding-top:115px;min-height:180px;background-size:100% auto}}
+@media(max-width:1100px){.ws-header-title{padding-left:20px}.ws-header-title strong{font-size:26px}.ws-header-title small{font-size:15px}.ws-profile-text strong{font-size:14px}.ws-profile-text small{font-size:12px}.ws-header-actions{gap:12px}.ws-profile{padding-left:12px}}
+@media(max-width:900px){.ws-shell{--shell-header:72px}.ws-body{margin-left:0}.ws-header{padding:8px 12px;gap:8px}.ws-header-logo{width:110px;height:40px;padding-right:8px}.ws-header-logo img{width:100%;max-height:44px}.ws-header-title{padding-left:0}.ws-header-title strong{font-size:18px}.ws-header-title small{font-size:11px}.ws-profile{padding-left:8px;gap:4px}.ws-avatar{width:38px;height:38px}.ws-sidebar{top:0;bottom:0;width:min(280px,calc(100vw - 48px));z-index:30;padding-top:12px}.ws-sidebar nav{padding-top:10px}.ws-main{padding:20px 16px}}
+@media(max-width:480px){.ws-header-title{display:none}.ws-header-actions{gap:5px}.ws-header-logo{border:0;width:108px}.ws-profile{border:0;padding:0}.ws-profile>svg{display:none}.ws-popover{right:-42px}}
+
+/* AM-006-D-002-R1 — original approved sidebar artwork */
+.ws-sidebar{background:linear-gradient(180deg,#031a3b 0%,#062853 65%,#002252 100%);padding-bottom:14px}
+.ws-sidebar-footer{margin-inline:-11px;padding-top:0;flex-shrink:0}
+.ws-sidebar-signature{position:relative;width:100%;aspect-ratio:248/454;min-height:0;padding:0;background:none;isolation:isolate}
+.ws-sidebar-signature::before{content:"";position:absolute;inset:0;background:url('/branding/sidebar-construction-clean-r2.webp') center bottom/100% 100% no-repeat;mask-image:linear-gradient(to bottom,transparent 0%,#000 19%,#000 100%);z-index:-1}
+/* AM-006-D-004 — live text over the original construction artwork */
+.ws-sidebar-signature strong,.ws-sidebar-signature span{position:absolute;left:10.5%;right:7%;display:block;color:#fff;margin:0;padding:0;white-space:normal;overflow:visible;clip-path:none;width:auto;height:auto}
+.ws-sidebar-signature{container-type:inline-size}
+.ws-sidebar-signature strong{top:69%;font-size:9.5cqw;font-weight:700;line-height:1.2}
+.ws-sidebar-signature span{top:77%;font-size:6.7cqw;font-weight:400;line-height:1.45}
+.ws-sidebar-footer button{padding-inline:28px}
+@media(max-height:850px){.ws-sidebar-signature{aspect-ratio:248/454;min-height:0;padding:0}}
+
+/* AM-006-D-003 — account disclosure */
+.ws-profile-menu{position:relative;min-width:0}.ws-profile-menu>.ws-profile{background:transparent;cursor:pointer;text-align:left}.ws-profile-chevron{transition:transform .18s ease;flex-shrink:0}.ws-profile[aria-expanded="true"] .ws-profile-chevron{transform:rotate(180deg)}
+.ws-account-actions{position:absolute;right:0;top:calc(100% + 12px);width:230px;max-width:calc(100vw - 24px);padding:6px;background:white;border:1px solid #e2e8f0;border-radius:10px;box-shadow:0 8px 28px #0b244726;z-index:25}.ws-account-actions[hidden]{display:none}.ws-account-actions>a,.ws-account-actions>button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:6px;text-align:left;text-decoration:none;color:#0b2447;font-size:14px;background:transparent}.ws-account-actions>a:hover,.ws-account-actions>button:not(:disabled):hover{background:#edf4f8}.ws-account-actions>button:disabled{opacity:.5;cursor:not-allowed}.ws-account-actions>.ws-account-logout{color:#b4232d;border-top:1px solid #e2e8f0;border-radius:0 0 6px 6px}.ws-account-actions>.ws-account-logout:not(:disabled):hover{background:#fff1f2}
+@media(max-width:480px){.ws-profile-menu .ws-profile>svg{display:block;width:14px}}@media(prefers-reduced-motion:reduce){.ws-profile-chevron{transition:none}}
+
+/* AM-006-D-005 - Corporate sidebar scrollbar */
+.ws-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: #0099bd #dce6ee;
+}
+@supports selector(::-webkit-scrollbar) {
+  .ws-sidebar { scrollbar-width: auto; scrollbar-color: auto; }
+  .ws-sidebar::-webkit-scrollbar { width: 7px; }
+  .ws-sidebar::-webkit-scrollbar-track { background: #dce6ee; border-radius: 8px; }
+  .ws-sidebar::-webkit-scrollbar-thumb { background: #0099bd; border-radius: 8px; }
+  .ws-sidebar::-webkit-scrollbar-thumb:hover { background: #007e9c; }
+  .ws-sidebar::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}

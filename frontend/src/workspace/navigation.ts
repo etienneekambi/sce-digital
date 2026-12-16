@@ -1,11 +1,11 @@
-import { LayoutDashboard, ClipboardList, CalendarDays, ListChecks, Archive, Users, UserRound, Database } from 'lucide-react'
+import { House, ShoppingCart, CalendarDays, ListChecks, Archive, Users, UserRound, Database } from 'lucide-react'
 export const roleLabels: Record<string,string> = {ROLE_ADMIN:'Administrateur',ROLE_DG:'Directeur général',ROLE_DO:'Directeur des opérations',ROLE_DEPARTMENT_HEAD:'Chef de département',ROLE_ASSISTANT:'Assistante de direction',ROLE_ACCOUNTANT:'Comptable',ROLE_EMPLOYEE:'Employé'}
 import type { Permission } from '../permissions/types'
 import type { LucideIcon } from 'lucide-react'
 const requests: Permission[] = ['request.create','request.view.own','request.view.department','request.view.all']
 export const navigation: {path:string;label:string;icon:LucideIcon;anyOf:readonly Permission[]}[] = [
- {path:'',label:'Tableau de bord',icon:LayoutDashboard,anyOf:['dashboard.view']},
- {path:'besoins',label:'Demandes de besoins',icon:ClipboardList,anyOf:requests},
+ {path:'',label:'Accueil',icon:House,anyOf:['dashboard.view']},
+ {path:'besoins',label:'Demandes de besoins',icon:ShoppingCart,anyOf:requests},
  {path:'permissions',label:'Demandes de permission',icon:CalendarDays,anyOf:requests},
  {path:'instructions',label:'Instructions',icon:ListChecks,anyOf:['instruction.view']},
  {path:'archives',label:'Archives',icon:Archive,anyOf:['archive.view']},

@@ -1,0 +1,20 @@
+{
+  "years": {
+    "2026": {
+      "verified": true,
+      "source": "Loi n° 73/5 du 7 décembre 1973 ; avis BVMAC n° 071/2025/BVMAC/DG ; calendrier validé par le PO SCE DIGITAL",
+      "days": {
+        "2026-01-01": "Jour de l'An",
+        "2026-02-11": "Fête de la Jeunesse",
+        "2026-03-20": "Fin du Ramadan",
+        "2026-04-03": "Vendredi saint",
+        "2026-05-01": "Fête du Travail",
+        "2026-05-14": "Ascension",
+        "2026-05-20": "Fête nationale",
+        "2026-05-27": "Tabaski",
+        "2026-08-15": "Assomption",
+        "2026-12-25": "Noël"
+      }
+    }
+  }
+}

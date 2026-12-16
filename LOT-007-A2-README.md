@@ -1,0 +1,8 @@
+# LOT 007-A2 — Socle Doctrine
+Extraire à la racine du projet. Aucun fichier existant remplacé.
+
+Depuis backend : `php bin/console lint:container`, `php bin/console doctrine:schema:validate --skip-sync`, `php tests/Absence/working_days_check.php`, `php bin/console doctrine:migrations:diff`. Examiner la migration générée : seules les cinq nouvelles tables absence_* et leurs index/contraintes doivent être ajoutés. Si d'autres changements apparaissent, ne pas appliquer. Sauvegarder la base, puis `php bin/console doctrine:migrations:migrate` et `php bin/console doctrine:schema:validate`.
+
+Conventions : dates locales Africa/Douala, instants UTC, fin exclusive (pour jours : minuit local suivant la dernière date). Chevauchement conservateur sur toute la période déclarée, même dimanche/férié intérieur ; périodes adjacentes autorisées. Les jours fériés doivent être renseignés et vérifiés avant activation de l'API ; aucun calendrier inventé. Le calculateur reçoit les dates fériées en argument. La durée nulle doit être rejetée par le service et l'entité. Le formulaire A1 reste inchangé et affiche encore les jours calendaires.
+
+A3 : transaction avec verrou pessimiste sur app_user avant lecture des chevauchements (lecture courante ou isolation READ COMMITTED), allocation atomique de la séquence annuelle, calcul serveur et contrôle des droits. Aucun endpoint ni workflow actif ici. Les métadonnées du justificatif ne valident pas le contenu du fichier ; A4 s'en charge. Le référentiel férié n'a pas encore d'interface admin. La migration doit être générée localement car les migrations/configurations existantes ne sont pas fournies.
