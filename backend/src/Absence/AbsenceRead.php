@@ -40,7 +40,7 @@ final class AbsenceRead
         foreach($dates as $key=>$d){$parts[]=$key==='from'?'r.ends_at > ?':'r.starts_at < ?';$params[]=($key==='to'?$d->modify('+1 day'):$d)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');}
         return [$parts,$params,(int)$page,$sort==='recent'?'DESC':'ASC'];
     }
-    private const COLUMNS='r.id,r.reference,r.type,r.reason,r.starts_at,r.ends_at,r.resume_at,r.working_days,r.duration_minutes,r.status,r.validation_step,r.snapshot,r.submitted_at';
+    private const COLUMNS='r.id,r.reference,r.type,r.reason,r.starts_at,r.ends_at,r.resume_at,r.working_days,r.duration_minutes,r.status,r.validation_step,r.version,r.snapshot,r.submitted_at';
     public static function local(string $value,bool $exclusiveDay=false): string
     {
         $d=(new \DateTimeImmutable($value,new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Africa/Douala'));
@@ -49,7 +49,7 @@ final class AbsenceRead
     private static function row(array $r): array
     {
         $s=json_decode($r['snapshot'],true,512,JSON_THROW_ON_ERROR);
-        return ['id'=>(int)$r['id'],'reference'=>$r['reference'],'type'=>$r['type'],'reason'=>$r['reason'],'requester'=>$s['requester']??'','department'=>$s['department']??'','start'=>self::local($r['starts_at']),'end'=>self::local($r['ends_at'],$r['type']==='days'),'resume'=>self::local($r['resume_at']),'submittedAt'=>self::local($r['submitted_at']),'workingDays'=>$r['working_days']===null?null:(int)$r['working_days'],'durationMinutes'=>$r['duration_minutes']===null?null:(int)$r['duration_minutes'],'status'=>$r['status'],'validationStep'=>(int)$r['validation_step']];
+        return ['id'=>(int)$r['id'],'reference'=>$r['reference'],'type'=>$r['type'],'reason'=>$r['reason'],'requester'=>$s['requester']??'','department'=>$s['department']??'','start'=>self::local($r['starts_at']),'end'=>self::local($r['ends_at'],$r['type']==='days'),'resume'=>self::local($r['resume_at']),'submittedAt'=>self::local($r['submitted_at']),'workingDays'=>$r['working_days']===null?null:(int)$r['working_days'],'durationMinutes'=>$r['duration_minutes']===null?null:(int)$r['duration_minutes'],'status'=>$r['status'],'validationStep'=>(int)$r['validation_step'],'version'=>(int)$r['version']];
     }
     public function listing(int $actor,int $version,array $query): array
     {
@@ -68,8 +68,8 @@ final class AbsenceRead
             $r=$this->db->fetchAssociative('SELECT '.self::COLUMNS.',r.comment FROM absence_request r WHERE '.$scope.' AND r.id=?',array_merge($args,[$id]));
             if(!$r)throw new Error(404,'Demande introuvable.');
             $a=$this->db->fetchAssociative('SELECT original_name,mime_type,size_bytes FROM absence_request_attachment WHERE request_id=?',[$id]);
-            $decisions=$this->db->fetchAllAssociative('SELECT step,decision,comment,created_at FROM absence_request_decision WHERE request_id=? ORDER BY created_at,id',[$id]);
-            return self::row($r)+['comment'=>$r['comment'],'attachment'=>$a?['name'=>$a['original_name'],'mimeType'=>$a['mime_type'],'sizeBytes'=>(int)$a['size_bytes']]:null,'decisions'=>array_map(static fn($d)=>['step'=>(int)$d['step'],'decision'=>$d['decision'],'comment'=>$d['comment'],'createdAt'=>self::local($d['created_at'])],$decisions)];
+            $decisions=$this->db->fetchAllAssociative('SELECT id,step,decision,comment,created_at,attachment_name,attachment_mime,attachment_size FROM absence_request_decision WHERE request_id=? ORDER BY created_at,id',[$id]);
+            return self::row($r)+['comment'=>$r['comment'],'attachment'=>$a?['name'=>$a['original_name'],'mimeType'=>$a['mime_type'],'sizeBytes'=>(int)$a['size_bytes']]:null,'decisions'=>array_map(static fn($d)=>['id'=>(int)$d['id'],'attachment'=>$d['attachment_name']===null?null:['name'=>$d['attachment_name'],'mimeType'=>$d['attachment_mime'],'sizeBytes'=>(int)$d['attachment_size']],'step'=>(int)$d['step'],'decision'=>$d['decision'],'comment'=>$d['comment'],'createdAt'=>self::local($d['created_at'])],$decisions)];
         });
     }
 }

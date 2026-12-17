@@ -1,0 +1,133 @@
+<?php
+declare(strict_types=1);
+use App\Absence\{AbsenceDecisionService,AbsenceAttachmentStore,AbsenceSubmission,AbsenceInput,AbsenceCalendar,WorkingDayCalculator};
+use App\Security\Permission\{PermissionTransaction,PermissionAdministrationError};
+use Symfony\Component\Dotenv\Dotenv;
+require dirname(__DIR__,2).'/vendor/autoload.php';
+$root=dirname(__DIR__,2);
+if (($argv[1]??'')!=='--confirm-sce-digital-test') { fwrite(STDERR,"Confirmation required\n"); exit(2); }
+$_SERVER['APP_ENV']=$_ENV['APP_ENV']='test';
+(new Dotenv())->bootEnv($root.'/.env');
+$kernel=new App\Kernel('test',true); $kernel->boot();
+$db=$kernel->getContainer()->get('doctrine')->getConnection();
+if ($kernel->getEnvironment()!=='test'||$db->fetchOne('SELECT DATABASE()')!=='sce_digital_test'||!str_contains((string)$db->fetchOne('SELECT VERSION()'),'MariaDB')) throw new RuntimeException('Unsafe database');
+$tx=new PermissionTransaction($db); $store=new AbsenceAttachmentStore($kernel); $svc=new AbsenceDecisionService($db,$tx,$store);
+$sub=new AbsenceSubmission($db,$tx,new AbsenceInput(),new AbsenceCalendar($db,$kernel),new WorkingDayCalculator(),$store);
+$n=0; $check=function(bool $ok,string $label)use(&$n){if(!$ok)throw new RuntimeException($label);echo 'OK '.++$n.' '.$label.PHP_EOL;};
+$deny=function(callable $fn,int $status,string $label)use($check){try{$fn();}catch(PermissionAdministrationError $e){$check($e->status===$status,$label.' (expected '.$status.', received '.$e->status.': '.$e->getMessage().')');return;}throw new RuntimeException('Unexpected success: '.$label);};
+$check($db->fetchOne('SELECT DATABASE()')==='sce_digital_test','Database guard');
+if (($argv[2]??'')==='worker') {
+    $db->executeStatement('SET SESSION innodb_lock_wait_timeout=15');
+    echo "READY\n"; flush();
+    try { $svc->decide((int)$argv[3],1,(int)$argv[4],1,'approve','Concurrent test'); echo "RESULT 200\n"; }
+    catch(PermissionAdministrationError $e){echo 'RESULT '.$e->status."\n";}
+    $kernel->shutdown(); exit;
+}
+foreach (['app_user','absence_request','need_request','absence_request_decision','absence_request_attachment','department','permission_audit_log','user_permission'] as $table) if ((int)$db->fetchOne('SELECT COUNT(*) FROM '.$table)!==0) throw new RuntimeException('Nonempty test database: '.$table);
+$baseline=$db->fetchAllAssociative('SELECT * FROM absence_request_sequence');
+if ((int)$db->fetchOne("SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()")!==0) throw new RuntimeException('Existing triggers: use a clean test schema');
+$oldCodes=$db->fetchFirstColumn('SELECT code FROM permission');
+$oldGrants=$db->fetchAllAssociative('SELECT role,permission_id FROM role_permission');
+$trigger='rt_p2_fail_audit'; $triggerCreated=false; $ids=[]; $dept=null; $proc=null; $pipes=[]; $keys=[]; $tmp=null;
+try {
+ $db->beginTransaction();
+ $now=gmdate('Y-m-d H:i:s'); $token=bin2hex(random_bytes(6));
+ $db->insert('department',['code'=>'RT-'.$token,'name'=>'Recette fictive','is_active'=>1,'created_at'=>$now,'updated_at'=>$now]);$dept=(int)$db->lastInsertId();
+ $roles=['owner'=>'ROLE_EMPLOYEE','head'=>'ROLE_DEPARTMENT_HEAD','do'=>'ROLE_DO','dg'=>'ROLE_DG','other'=>'ROLE_EMPLOYEE'];$ids=[];
+ foreach($roles as $key=>$role){$db->insert('app_user',['email'=>$key.'.'.$token.'@example.invalid','password'=>password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT),'roles'=>json_encode([$role]),'first_name'=>'Test','last_name'=>$key,'job_title'=>'Recette','phone_primary'=>'000000000','session_timeout'=>30,'must_change_password'=>0,'is_active'=>1,'created_at'=>$now,'updated_at'=>$now,'security_version'=>1,'department_id'=>in_array($key,['owner','head'],true)?$dept:null]);$ids[$key]=(int)$db->lastInsertId();}
+ $db->update('department',['head_id'=>$ids['head']],['id'=>$dept]);
+ $grants=['ROLE_EMPLOYEE'=>['request.create','request.view.own'],'ROLE_DEPARTMENT_HEAD'=>['request.create','request.view.own','request.view.department','request.approve.department'],'ROLE_DO'=>['request.view.all','request.approve.direction'],'ROLE_DG'=>['request.view.all','request.approve.direction','request.override']];
+ foreach(array_unique(array_merge(['permission.manage','user.manage'],...array_values($grants))) as $code) $db->executeStatement('INSERT INTO permission (code,label,category) VALUES (?,?,?) ON DUPLICATE KEY UPDATE code=code',[$code,$code,'request']);
+ foreach($grants as $role=>$codes)foreach($codes as $code)$db->executeStatement('INSERT INTO role_permission (role,permission_id) SELECT ?,id FROM permission WHERE code=? ON DUPLICATE KEY UPDATE role=role',[$role,$code]);
+ $db->commit();
+ $day=0;$new=function(string $who='owner',?string $date=null)use($sub,$ids,&$day){$date??=sprintf('2027-02-%02d',++$day);return $sub->submit($ids[$who],1,['type'=>'hours','reason'=>'Recette fictive','startDate'=>$date,'startTime'=>'09:00','endTime'=>'10:00','resumeDate'=>$date,'resumeTime'=>'10:00']);};
+ $act=fn(string $who,array $r,string $action,?string $comment='Motif fictif')=>$svc->decide($ids[$who],1,$r['id'],$r['version'],$action,$comment);
+ $state=function(array $r,string $status,int $step,int $version,string $label)use($db,$check){$row=$db->fetchAssociative('SELECT status,validation_step,version FROM absence_request WHERE id=?',[$r['id']]);$check($row['status']===$status&&(int)$row['validation_step']===$step&&(int)$row['version']===$version,$label);};
+ $r=$new();
+ $other=\Doctrine\DBAL\DriverManager::getConnection($db->getParams());
+ $check($other->fetchOne('SELECT DATABASE()')==='sce_digital_test' && (int)$other->fetchOne('SELECT CONNECTION_ID()')!==(int)$db->fetchOne('SELECT CONNECTION_ID()'),'Independent connection');
+ $check((int)$other->fetchOne('SELECT version FROM absence_request WHERE id=?',[$r['id']])===1,'Submission committed and visible');
+ $other->close();
+ // Hold the same locks as the production transaction before launching the contender.
+ $db->beginTransaction();
+ $db->fetchAllAssociative('SELECT code,id FROM permission ORDER BY id FOR UPDATE');
+ $proc=proc_open([PHP_BINARY,__FILE__,'--confirm-sce-digital-test','worker',(string)$ids['head'],(string)$r['id']],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes);
+ if (!is_resource($proc)) throw new RuntimeException('Cannot start worker');
+ fclose($pipes[0]); unset($pipes[0]);
+ // Worker emits guard check then READY immediately before attempting the decision.
+ stream_set_timeout($pipes[1],20);
+ $line=fgets($pipes[1]); $ready=fgets($pipes[1]);
+ $check(trim((string)$line)==='OK 1 Database guard' && trim((string)$ready)==='READY','Concurrent worker ready');
+ usleep(500000);
+ $check(proc_get_status($proc)['running'],'Worker remains active while lock held');
+ $a=$act('head',$r,'approve'); $db->commit();
+ $out=stream_get_contents($pipes[1]); $err=stream_get_contents($pipes[2]);
+ fclose($pipes[1]); fclose($pipes[2]); $pipes=[]; proc_close($proc); $proc=null;
+ $check(str_contains($out,'RESULT 409'),'Concurrent stale decision rejected: '.$out.$err);
+ $state($a,'in_review',2,2,'Exactly one committed transition');
+ $check((int)$db->fetchOne('SELECT COUNT(*) FROM absence_request_decision WHERE request_id=?',[$r['id']])===1,'Exactly one decision');
+ $check((int)$db->fetchOne("SELECT COUNT(*) FROM permission_audit_log WHERE target=? AND action='ABSENCE_DECISION'",['absence:'.$r['id']])===1,'Exactly one audit');
+ // Fail at the last write, after decision insert and request update.
+ $db->executeStatement("CREATE TRIGGER $trigger BEFORE INSERT ON permission_audit_log FOR EACH ROW BEGIN IF NEW.action = 'ABSENCE_DECISION' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RT_P2_INJECTED'; END IF; END"); $triggerCreated=true;
+ try { $act('do',$a,'approve'); throw new RuntimeException('Expected injected failure'); }
+ catch(\App\Security\Permission\PermissionUnavailable $e) { $check(str_contains((string)$e,'RT_P2_INJECTED'),'Injected audit failure observed'); }
+ finally { $db->executeStatement("DROP TRIGGER $trigger"); $triggerCreated=false; }
+ $state($a,'in_review',2,2,'Request update rolled back');
+ $check((int)$db->fetchOne('SELECT COUNT(*) FROM absence_request_decision WHERE request_id=?',[$r['id']])===1,'Decision insert rolled back');
+ $check((int)$db->fetchOne("SELECT COUNT(*) FROM permission_audit_log WHERE target=? AND action='ABSENCE_DECISION'",['absence:'.$r['id']])===1,'Audit unchanged');
+ $b=$act('do',$a,'approve'); $state($b,'in_review',3,3,'Retry after rollback');
+ $pdf="%PDF-1.4\n%%EOF\n";
+ $r=$sub->submit($ids['owner'],1,['type'=>'hours','reason'=>'Original','startDate'=>'2027-02-10','startTime'=>'09:00','endTime'=>'10:00','resumeDate'=>'2027-02-10','resumeTime'=>'10:00'],['name'=>'original.pdf','mime'=>'application/pdf','bytes'=>$pdf]);
+ $key=$db->fetchOne('SELECT storage_key FROM absence_request_attachment WHERE request_id=?',[$r['id']]); $keys[]=$key;
+ $a=$act('head',$r,'request_complement');
+ $tmp=tempnam(sys_get_temp_dir(),'sce-p2-'); file_put_contents($tmp,$pdf);
+ $file=new \Symfony\Component\HttpFoundation\File\UploadedFile($tmp,'complement.pdf','application/pdf',null,true);
+ $inventory=static function()use($root){$a=glob($root.'/var/private/absence/test/*')?:[];sort($a);return $a;};
+ $before=$inventory();
+ $db->executeStatement("CREATE TRIGGER $trigger BEFORE INSERT ON permission_audit_log FOR EACH ROW BEGIN IF NEW.action IN ('ABSENCE_DECISION','ABSENCE_SUBMIT') THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RT_P2_INJECTED'; END IF; END"); $triggerCreated=true;
+ try {
+  try {$svc->decide($ids['owner'],1,$r['id'],$a['version'],'complement','Complement fictif',$file);throw new RuntimeException('Expected complement failure');}
+  catch(\App\Security\Permission\PermissionUnavailable $e){$check(str_contains((string)$e,'RT_P2_INJECTED'),'Complement SQL failure injected');}
+  $check($inventory()===$before,'Complement rollback leaves no new blob');
+  $state($a,'complement_required',1,2,'Complement rollback preserves state');
+  try {$sub->submit($ids['owner'],1,['type'=>'hours','reason'=>'Rollback','startDate'=>'2027-02-11','startTime'=>'09:00','endTime'=>'10:00','resumeDate'=>'2027-02-11','resumeTime'=>'10:00'],['name'=>'rollback.pdf','mime'=>'application/pdf','bytes'=>$pdf]);throw new RuntimeException('Expected submission failure');}
+  catch(\App\Security\Permission\PermissionUnavailable $e){$check(str_contains((string)$e,'RT_P2_INJECTED'),'Submission SQL failure injected');}
+  $check($inventory()===$before,'Submission rollback leaves no new blob');
+  $check($store->read($key,strlen($pdf))===$pdf,'Original preserved after failures');
+ } finally {$db->executeStatement("DROP TRIGGER $trigger");$triggerCreated=false;}
+ $b=$svc->decide($ids['owner'],1,$r['id'],$a['version'],'complement','Complement fictif',$file);
+ $extra=$db->fetchAssociative('SELECT attachment_key,attachment_size,attachment_name FROM absence_request_decision WHERE id=?',[$b['decisionId']]); $keys[]=$extra['attachment_key'];
+ $check($extra['attachment_name']==='complement.pdf' && $extra['attachment_key']!==$key && $store->read($extra['attachment_key'],(int)$extra['attachment_size'])===$pdf,'Complement blob readable');
+ $check($store->read($key,strlen($pdf))===$pdf && $db->fetchOne('SELECT storage_key FROM absence_request_attachment WHERE request_id=?',[$r['id']])===$key,'Original attachment preserved');
+ $state($b,'in_review',1,3,'Complement resumes workflow');
+ $store->compensate($key,$db,$tx);$store->compensate($extra['attachment_key'],$db,$tx);
+ $check($store->read($key,strlen($pdf))===$pdf && $store->read($extra['attachment_key'],strlen($pdf))===$pdf,'Compensation preserves both referenced blobs');
+ $orphan=$store->put(['bytes'=>$pdf]);$keys[]=$orphan;
+ $store->compensate($orphan,$db,$tx);
+ $check(!is_file($root.'/var/private/absence/test/'.$orphan),'Unreferenced blob compensated');
+ $r=$new('owner','2027-02-12'); $a=$act('head',$r,'request_complement');
+ $old=$db->fetchAssociative('SELECT starts_at,ends_at,resume_at FROM absence_request WHERE id=?',[$r['id']]);
+ $b=$act('owner',$a,'close_for_resubmit'); $state($b,'rejected',1,3,'Original closed for resubmission');
+ $fresh=$new('owner','2027-02-13');
+ $check($fresh['id']!==$r['id'] && $db->fetchAssociative('SELECT starts_at,ends_at,resume_at FROM absence_request WHERE id=?',[$r['id']])===$old,'New request and original period preserved');
+} finally {
+ if(is_resource($proc)){proc_terminate($proc);foreach($pipes as $pipe)if(is_resource($pipe))fclose($pipe);proc_close($proc);}
+ while($db->isTransactionActive())$db->rollBack();
+ if($triggerCreated)$db->executeStatement("DROP TRIGGER $trigger");
+ if($dept!==null && $ids){
+  $db->beginTransaction();
+  try {
+   foreach($ids as $id){$db->delete('permission_audit_log',['actor_id'=>$id]);}
+   foreach($db->fetchFirstColumn('SELECT id FROM absence_request WHERE department_id=?',[$dept]) as $id){$db->delete('absence_request_decision',['request_id'=>$id]);$db->delete('absence_request_attachment',['request_id'=>$id]);$db->delete('absence_request',['id'=>$id]);}
+   $db->update('department',['head_id'=>null],['id'=>$dept]); foreach($ids as $id)$db->delete('app_user',['id'=>$id]); $db->delete('department',['id'=>$dept]);
+   foreach($db->fetchAllAssociative('SELECT role,permission_id FROM role_permission') as $g)if(!in_array($g,$oldGrants,true))$db->delete('role_permission',$g);
+   foreach($db->fetchFirstColumn('SELECT code FROM permission') as $code)if(!in_array($code,$oldCodes,true))$db->delete('permission',['code'=>$code]);
+   $db->executeStatement('DELETE FROM absence_request_sequence'); foreach($baseline as $row)$db->insert('absence_request_sequence',$row);
+   $db->commit();
+  }catch(\Throwable $e){$db->rollBack();throw $e;}
+ }
+ foreach($keys as $key)if(is_string($key)&&preg_match('/^[a-f0-9]{64}$/D',$key)){ $path=$root.'/var/private/absence/test/'.$key; if(is_file($path)&&!is_link($path)&&!unlink($path))throw new RuntimeException('Blob cleanup failed'); }
+ if($tmp!==null&&is_file($tmp))unlink($tmp);
+}
+foreach(['app_user','absence_request','need_request','absence_request_decision','absence_request_attachment','department','permission_audit_log','user_permission'] as $table)$check((int)$db->fetchOne('SELECT COUNT(*) FROM '.$table)===0,'Cleanup '.$table);
+$kernel->shutdown(); echo "$n checks passed\n";

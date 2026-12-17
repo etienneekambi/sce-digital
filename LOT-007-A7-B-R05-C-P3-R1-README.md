@@ -1,0 +1,4 @@
+# AN-007-A7-004 — R1
+Replace only backend/tests/Absence/transaction_r05c_p3.php. No application changes.
+Original assertion required retention even if DBAL reconnects and verifies no reference. Actual reconnect not proven by previous log. R1 distinguishes denied SQL access, independent outcome, actual interrupted connection compensation and available SQL compensation. A separate orphan is used for deferred recovery if the original was already removed. Authentication denial models unavailable SQL access, not a server outage; post-commit disconnect models lost acknowledgement, not packet loss during COMMIT.
+Run exclusively against empty sce_digital_test and empty test storage, no parallel tests. Expected 68 checks, exit 0; HTTP regression 107. New checks 40–58; 59–60 resubmission, 61–68 cleanup. No MariaDB integration executed in packaging environment.

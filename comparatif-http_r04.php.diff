@@ -1,0 +1,29 @@
+--- R04/http_r04.php
++++ R04-R1/http_r04.php
+@@ -40,7 +40,7 @@
+  $nonce=bin2hex(random_bytes(24));
+  $env=getenv(); $env['APP_ENV']='test'; $env['APP_DEBUG']='1'; $env['SCE_R04_NONCE']=$nonce;
+  $log=tempnam(sys_get_temp_dir(),'sce-http-');
+- $proc=proc_open([PHP_BINARY,'-S',"127.0.0.1:$port",__DIR__.'/http_r04_router.php'],[0=>['pipe','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes,$root,$env);
++ $proc=proc_open([PHP_BINARY,'-S',"127.0.0.1:$port",'-t',$root.'/public',__DIR__.'/http_r04_router.php'],[0=>['pipe','r'],1=>['file',$log,'a'],2=>['file',$log,'a']],$pipes,$root,$env);
+  if(!is_resource($proc))throw new RuntimeException('Server start failed'); fclose($pipes[0]); $pipes=[];
+  $call=function(string $who,string $method,string $path,mixed $data=null,?string $csrf=null,?string $type=null)use($base,$nonce,&$cookies){
+   $h=curl_init($base.$path); $headers=['Accept: application/json','X-R04-Guard: '.$nonce];
+@@ -49,14 +49,14 @@
+   $cookies[$who]??=[];
+   curl_setopt_array($h,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_PROXY=>'',CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>20,CURLOPT_HTTPHEADER=>$headers,CURLOPT_COOKIE=>implode('; ',array_map(fn($k,$v)=>$k.'='.$v,array_keys($cookies[$who]),$cookies[$who])),CURLOPT_HEADERFUNCTION=>function($h,$line)use(&$cookies,$who){if(preg_match('/^Set-Cookie:\s*([^=;]+)=([^;]*)/i',$line,$m))$cookies[$who][$m[1]]=$m[2];return strlen($line);}]);
+   if($data!==null)curl_setopt($h,CURLOPT_POSTFIELDS,$data);
+-  $raw=curl_exec($h);$status=curl_getinfo($h,CURLINFO_RESPONSE_CODE);$error=curl_error($h);curl_close($h);
++  $raw=curl_exec($h);$status=curl_getinfo($h,CURLINFO_RESPONSE_CODE);$error=curl_error($h);$contentType=(string)curl_getinfo($h,CURLINFO_CONTENT_TYPE);curl_close($h);
+   if($raw===false)throw new RuntimeException('HTTP transport: '.$error);
+-  return [$status,json_decode($raw,true),$raw];
++  return [$status,json_decode($raw,true),$raw,$contentType];
+  };
+  $cookies=[]; $ready=false;
+  for($i=0;$i<40;$i++){usleep(250000);try{$probe=$call('probe','GET','/__r04_guard');if($probe[0]===200&&($probe[1]['nonce']??null)===$nonce){$ready=true;break;}}catch(Throwable $e){}}
+  $check($ready,'Dedicated HTTP server and TEST database guard');
+- $expect=function(array $response,int $status,string $label)use($check){$check($response[0]===$status&&is_array($response[1]),$label.' HTTP '.$response[0].($response[0]!==$status?' '.substr($response[2],0,400):''));return $response[1];};
++ $expect=function(array $response,int $status,string $label)use($check){$check($response[0]===$status&&is_array($response[1]),$label.' HTTP '.$response[0].' (expected '.$status.'; content-type '.preg_replace('/[^a-zA-Z0-9\/;= ._-]/','?',substr($response[3],0,100)).'; bytes '.strlen($response[2]).'; JSON '.(is_array($response[1])?'array':'not array').')');return $response[1];};
+  $json=fn($v)=>json_encode($v,JSON_THROW_ON_ERROR);
+  $tokens=[];
+  foreach($roles as $who=>$role){

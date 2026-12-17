@@ -1,0 +1,5 @@
+# R05-B — Justificatifs complémentaires
+Extraire à la racine du projet. Remplace deux fichiers PHP, ajoute un test. Aucune migration ni dépendance.
+GET /api/absences/{id}/decisions/{decisionId}/attachment : session valide, périmètre de consultation, liaison demande/décision, intégrité SHA-256 du blob, téléchargement forcé, audit ABSENCE_COMPLEMENT_DOWNLOAD avec decisionId. 401/404/503 selon erreur. Le justificatif initial conserve sa route.
+Recette : depuis backend, php tests/Absence/http_r05b.php --confirm-sce-digital-test. Requiert le routeur R04-R1, curl, base TEST vide et exclusive, port 18764 libre. Rejoue R05-A et ajoute les contrôles de téléchargement. Le test altère temporairement uniquement son blob fictif puis le restaure. Vérifier code 0 et nettoyage. Aucun test sur DEV avec ce script.
+Limites : recette Symfony/MariaDB à exécuter localement ; atomicité SQL/fichiers et nettoyage des orphelins restent R05-C ; rapport JSON R05-E ; pas de modification React. Le test ne couvre pas encore le téléchargement du justificatif initial avec une fixture dédiée ni tous les en-têtes HTTP.

@@ -16,7 +16,7 @@ final class CleanAbsenceAttachmentsCommand extends Command
     protected function execute(InputInterface $input,OutputInterface $output): int
     {
         $apply=(bool)$input->getOption('apply');
-        $keys=$this->transaction->run(fn()=> $this->store->orphans(array_merge($this->db->fetchFirstColumn('SELECT storage_key FROM absence_request_attachment FOR UPDATE'),$this->db->fetchFirstColumn('SELECT attachment_key FROM absence_request_decision WHERE attachment_key IS NOT NULL FOR UPDATE')),$apply));
+        $keys=$this->store->reconcile($this->db,$this->transaction,$apply);
         $output->writeln(sprintf('%s : %d fichier(s).',$apply?'Suppression':'Simulation',count($keys))); return self::SUCCESS;
     }
 }

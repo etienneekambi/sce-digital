@@ -34,7 +34,9 @@ final class AbsenceSubmission
     }
     public function submit(int $actor,int $securityVersion,array $data,?array $attachment=null): array
     {
-        return $this->run($actor,$securityVersion,function($u,$d,$catalog,$users,$grants,$effects) use($actor,$data,$attachment) {
+        $written=null;
+        try {
+            return $this->run($actor,$securityVersion,function($u,$d,$catalog,$users,$grants,$effects) use($actor,$data,$attachment,&$written) {
             $p=$this->input->parse($data); $days=null;
             if ($p['type']==='days') {
                 $holidays=$this->calendar->holidays($p['start'],$p['last']);
@@ -52,7 +54,7 @@ final class AbsenceSubmission
             $id=(int)$this->db->lastInsertId();
             $result=['id'=>$id,'reference'=>$ref,'status'=>'submitted','validationStep'=>$step,'version'=>1,'workingDays'=>$days,'durationMinutes'=>$p['minutes']];
             if ($attachment!==null) {
-                $key=$this->attachments->put($attachment);
+                $key=$written=$this->attachments->put($attachment);
                 $this->db->insert('absence_request_attachment',['request_id'=>$id,'original_name'=>$attachment['name'],'storage_key'=>$key,'mime_type'=>$attachment['mime'],'size_bytes'=>strlen($attachment['bytes'])]);
                 $result['attachment']=['name'=>$attachment['name'],'mimeType'=>$attachment['mime'],'sizeBytes'=>strlen($attachment['bytes'])];
             }
@@ -60,5 +62,9 @@ final class AbsenceSubmission
             $this->db->insert('permission_audit_log',['actor_id'=>$actor,'target'=>'absence:'.$id,'action'=>'ABSENCE_SUBMIT','before_state'=>'[]','after_state'=>json_encode($result,JSON_THROW_ON_ERROR),'created_at'=>$sql($now)]);
             return $result;
         });
+        } catch (\Throwable $e) {
+            if ($written!==null) $this->attachments->compensate($written,$this->db,$this->transaction);
+            throw $e;
+        }
     }
 }

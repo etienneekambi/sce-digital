@@ -1,0 +1,23 @@
+--- R04/http_r04_router.php
++++ R04-R1/http_r04_router.php
+@@ -9,6 +9,17 @@
+ $guard=new App\Kernel('test',true);$guard->boot();
+ $db=$guard->getContainer()->get('doctrine')->getConnection();
+ if($db->fetchOne('SELECT DATABASE()')!=='sce_digital_test'){http_response_code(503);exit;}
+-$guard->shutdown();
+-if(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/__r04_guard'){header('Content-Type: application/json');echo json_encode(['nonce'=>$nonce]);return;}
+-require $root.'/public/index.php';
++if(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH)==='/__r04_guard'){header('Content-Type: application/json');echo json_encode(['nonce'=>$nonce]);$guard->shutdown();return;}
++// Dispatch explicitly: Symfony Runtime's front controller can re-enter the
++// router when PHP CLI server sets SCRIPT_FILENAME to the router itself.
++$_SERVER['SCRIPT_FILENAME']=$root.'/public/index.php';
++$_SERVER['SCRIPT_NAME']=$_SERVER['PHP_SELF']='/index.php';
++$_SERVER['DOCUMENT_ROOT']=$root.'/public';
++$request=Symfony\Component\HttpFoundation\Request::createFromGlobals();
++try {
++    $response=$guard->handle($request);
++    $response->send();
++    $guard->terminate($request,$response);
++} finally {
++    $guard->shutdown();
++}

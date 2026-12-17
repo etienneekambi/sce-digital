@@ -1,0 +1,9 @@
+# R05-F — Recette finale API permissions
+
+Extraire à la racine du projet. Aucun remplacement. Prérequis : A7-B R05-E installé, PHP CLI, curl, MariaDB, droits de recette précédemment validés, base sce_digital_test dédiée et vide, aucun autre processus de recette ou serveur de test concurrent. Le verrou local ne protège que les lanceurs R05-F coopérants. Ne jamais exécuter en production.
+
+Depuis backend : `php tests/Absence/final_r05f.php --confirm-sce-digital-test` puis relever immédiatement `$LASTEXITCODE` (PowerShell). Attendu 0. Le lanceur arrête au premier échec, vérifie les nouveaux rapports sans réutiliser les anciens, et publie un manifeste final dans var/recipe-reports. Transmettre le manifeste et les trois nouveaux rapports référencés. En cas d'échec, conserver les preuves et inspecter le stade avant tout rejeu. Aucun nettoyage destructif automatique ajouté. Les scripts historiques restent inchangés.
+
+Contrôles : 95 fondamentaux + 20 entrées décision + 12 collecteur + 12 validateur + 241 intégrés = 380 exécutés attendus, dont 12 nouveaux (343 cumulés selon le registre PO). Les scripts autonomes sont contrôlés par leur code de sortie; leurs nombres ne sont pas recomptés par le manifeste. Les trois suites intégrées sont contrôlées individuellement. Le garde indépendant vérifie huit tables, triggers et stockage avant et après chaque suite intégrée. Les empreintes SHA-256 identifient les rapports, sans signature ni garantie d'authenticité. Les arrêts brutaux peuvent empêcher la publication. Les durées ne sont pas des latences HTTP.
+
+Compléments manuels : `php bin/console doctrine:schema:validate --env=dev`, `composer audit`, `php bin/console app:absence:attachments:clean --env=test` (simulation). Relever les codes de sortie. Vérifier `git status --short` et absence de modification métier. Ne pas committer les rapports ou logs. LT-002 et LT-003 restent A8. Pas de validation UI dans ce lot.

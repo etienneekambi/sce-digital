@@ -63,6 +63,30 @@ final class AbsenceAttachmentStore
         if ($blob===false || strlen($blob)!==$size+32 || !hash_equals($key,hash('sha256',$blob))) throw new Error(503,'Intégrité du justificatif compromise.');
         return substr($blob,32);
     }
+    /** Compensate only after rollback, under the same database lock protocol as writers. */
+    public function compensate(string $key, \Doctrine\DBAL\Connection $db, \App\Security\Permission\PermissionTransaction $tx): void
+    {
+        if ($db->isTransactionActive() || !preg_match('/^[a-f0-9]{64}$/D',$key)) return;
+        try {
+            $tx->run(function() use($key,$db) {
+                if ($db->fetchOne('SELECT id FROM absence_request_attachment WHERE storage_key=? LIMIT 1 FOR UPDATE',[$key])!==false || $db->fetchOne('SELECT id FROM absence_request_decision WHERE attachment_key=? LIMIT 1 FOR UPDATE',[$key])!==false) return;
+                $path=$this->directory().'/'.$key;
+                if (!is_link($path) && is_file($path) && !@unlink($path)) throw new Error(503,'Nettoyage différé requis.');
+            });
+        } catch (\Throwable $e) {
+            // An uncertain commit or unavailable database must never cause blind deletion.
+            error_log('Absence attachment compensation deferred; run orphan reconciliation.');
+        }
+    }
+    /** All production writers and reconciliation share the permission-catalog lock. */
+    public function reconcile(\Doctrine\DBAL\Connection $db, \App\Security\Permission\PermissionTransaction $tx, bool $apply=false): array
+    {
+        if ($db->isTransactionActive()) throw new Error(503,'Réconciliation interdite dans une transaction externe.');
+        return $tx->run(fn()=> $this->orphans(array_merge(
+            $db->fetchFirstColumn('SELECT storage_key FROM absence_request_attachment FOR UPDATE'),
+            $db->fetchFirstColumn('SELECT attachment_key FROM absence_request_decision WHERE attachment_key IS NOT NULL FOR UPDATE')
+        ),$apply));
+    }
     public function orphans(array $referenced,bool $apply): array
     {
         $found=[]; $dir=$this->directory(); $known=array_fill_keys($referenced,true);
